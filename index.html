@@ -12,9 +12,23 @@
   </head>
   <body>
     <header class="toolbar">
-      <button id="reset-camera-btn" type="button">Reset Camera</button>
+      <button id="home-btn" type="button">Home</button>
       <button id="toggle-wireframe-btn" type="button">Toggle Wireframe</button>
-      <button id="toggle-inspect-btn" type="button">Toggle Inspect</button>
+      <div class="map-control">
+        <label for="map-style-select">Map</label>
+        <select id="map-style-select">
+          <option value="ion">Cesium World</option>
+          <option value="osm">OpenStreetMap</option>
+          <option value="arcgis">ArcGIS Satellite</option>
+          <option value="none">No Map</option>
+        </select>
+      </div>
+      <div class="height-control">
+        <label for="height-offset-input">Height Offset (m)</label>
+        <input id="height-offset-input" type="number" step="1" value="0" />
+        <button id="apply-height-btn" type="button">Apply Height</button>
+        <button id="auto-clamp-btn" type="button">Auto Clamp Ground</button>
+      </div>
       <div class="lod-control">
         <label for="lod-slider">Load Distance / Detail</label>
         <input id="lod-slider" type="range" min="1" max="100" step="1" value="50" />

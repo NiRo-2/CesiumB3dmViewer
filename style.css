@@ -39,10 +39,21 @@ body {
   cursor: pointer;
 }
 
+.toolbar select,
+.toolbar input[type="number"] {
+  border: 1px solid #4d4d4d;
+  border-radius: 6px;
+  padding: 5px 8px;
+  color: #fff;
+  background: #1f1f1f;
+}
+
 .toolbar button:hover {
   background: #2d2d2d;
 }
 
+.map-control,
+.height-control,
 .lod-control {
   display: flex;
   align-items: center;
@@ -52,6 +63,8 @@ body {
   background: rgba(40, 40, 40, 0.75);
 }
 
+.map-control label,
+.height-control label,
 .lod-control label {
   font-size: 12px;
   color: #d5d5d5;

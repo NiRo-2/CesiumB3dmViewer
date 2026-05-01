@@ -57,9 +57,11 @@ Example:
 
 ## Viewer controls
 
-- **Reset Camera:** fly back to the loaded tileset.
+- **Home:** fly back to the loaded tileset.
 - **Toggle Wireframe:** turn tile wireframe debug on/off.
-- **Toggle Inspect:** show/hide Cesium 3D Tiles Inspector.
+- **Map:** switch between Cesium World, OpenStreetMap, ArcGIS Satellite, or No Map.
+- **Height Offset (m):** adjust model elevation up/down to correct floating or sinking models.
+- **Auto Clamp Ground:** estimates the needed height offset and applies it automatically.
 - **Load Distance / Detail slider:** controls 3D tile refinement aggressiveness in real time.
   - Lower values favor performance.
   - Mid values are balanced.
@@ -73,3 +75,4 @@ Example:
 - CPU/GPU time
 
 Use it when you explicitly want to minimize LOD behavior and keep the full model loaded.
+Some datasets may still show minor refinement updates while moving camera because tile selection is still view-dependent.

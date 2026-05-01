@@ -56,8 +56,16 @@ REM =========================================================
 REM [5/7] Check if token is still placeholder
 REM =========================================================
 echo [5/7] Checking Cesium Ion token...
-findstr /B /C:"CESIUM_ION_TOKEN=YOUR_TOKEN_HERE" ".env" >nul
-if not errorlevel 1 (
+set "CESIUM_ION_TOKEN="
+for /f "usebackq tokens=1,* delims==" %%A in (`findstr /R /C:"CESIUM_ION_TOKEN[ ]*=" ".env"`) do (
+  set "CESIUM_ION_TOKEN=%%~B"
+)
+
+for /f "tokens=* delims= " %%T in ("!CESIUM_ION_TOKEN!") do set "CESIUM_ION_TOKEN=%%T"
+
+if "!CESIUM_ION_TOKEN:~0,1!"=="^"" if "!CESIUM_ION_TOKEN:~-1!"=="^"" set "CESIUM_ION_TOKEN=!CESIUM_ION_TOKEN:~1,-1!"
+
+if /I "!CESIUM_ION_TOKEN!"=="YOUR_TOKEN_HERE" (
   echo Your Cesium Ion token is still set to YOUR_TOKEN_HERE in .env.
   echo Please replace it with your real token, save the file, and run this script again.
   start "" notepad ".env"
@@ -65,15 +73,9 @@ if not errorlevel 1 (
   exit /b 0
 )
 
-set "CESIUM_ION_TOKEN="
-for /f "usebackq tokens=1,* delims==" %%A in (".env") do (
-  if /I "%%~A"=="CESIUM_ION_TOKEN" (
-    set "CESIUM_ION_TOKEN=%%~B"
-  )
-)
-
-if "%CESIUM_ION_TOKEN%"=="" (
+if "!CESIUM_ION_TOKEN!"=="" (
   echo Could not read CESIUM_ION_TOKEN from .env.
+  echo Expected format: CESIUM_ION_TOKEN=your_token_value
   echo Please set CESIUM_ION_TOKEN in .env and re-run this script.
   start "" notepad ".env"
   pause

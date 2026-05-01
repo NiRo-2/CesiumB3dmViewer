@@ -4,9 +4,12 @@
   const viewerContainer = document.getElementById("viewer-container");
   const loadingOverlay = document.getElementById("loading-overlay");
   const errorMessage = document.getElementById("error-message");
-  const resetCameraButton = document.getElementById("reset-camera-btn");
+  const homeButton = document.getElementById("home-btn");
   const wireframeButton = document.getElementById("toggle-wireframe-btn");
-  const inspectButton = document.getElementById("toggle-inspect-btn");
+  const mapStyleSelect = document.getElementById("map-style-select");
+  const heightOffsetInput = document.getElementById("height-offset-input");
+  const applyHeightButton = document.getElementById("apply-height-btn");
+  const autoClampButton = document.getElementById("auto-clamp-btn");
   const lodSlider = document.getElementById("lod-slider");
   const lodValue = document.getElementById("lod-value");
 
@@ -20,8 +23,9 @@
   let viewer = null;
   let tileset = null;
   let isWireframeEnabled = false;
-  let isInspectEnabled = false;
   const LOD_SLIDER_MAX = 100;
+  let baseTilesetMatrix = null;
+  let baseTilesetCenter = null;
 
   function setLoadingVisible(isVisible) {
     loadingOverlay.classList.toggle("hidden", !isVisible);
@@ -71,10 +75,18 @@
     if (isFullLoadMode) {
       // Full-load mode: disable LOD skipping and push to highest detail.
       tileset.skipLevelOfDetail = false;
-      tileset.maximumScreenSpaceError = 1;
+      tileset.immediatelyLoadDesiredLevelOfDetail = true;
+      tileset.maximumScreenSpaceError = 0.5;
       tileset.dynamicScreenSpaceError = false;
       tileset.preferLeaves = true;
       tileset.foveatedScreenSpaceError = false;
+      tileset.cullRequestsWhileMoving = false;
+      tileset.progressiveResolutionHeightFraction = 0.0;
+      tileset.preloadWhenHidden = true;
+      tileset.preloadFlightDestinations = true;
+      tileset.loadSiblings = true;
+      tileset.cullWithChildrenBounds = false;
+      tileset.maximumMemoryUsage = 4096;
       return;
     }
 
@@ -85,10 +97,105 @@
     const mappedSse = Math.round(maxSse - normalized * (maxSse - minSse));
 
     tileset.skipLevelOfDetail = true;
+    tileset.immediatelyLoadDesiredLevelOfDetail = false;
     tileset.dynamicScreenSpaceError = true;
     tileset.preferLeaves = false;
     tileset.foveatedScreenSpaceError = true;
+    tileset.cullRequestsWhileMoving = true;
+    tileset.progressiveResolutionHeightFraction = 0.3;
+    tileset.preloadWhenHidden = false;
+    tileset.preloadFlightDestinations = true;
+    tileset.loadSiblings = false;
+    tileset.cullWithChildrenBounds = true;
+    tileset.maximumMemoryUsage = 512;
     tileset.maximumScreenSpaceError = mappedSse;
+  }
+
+  async function setBasemap(style) {
+    if (!viewer) {
+      return;
+    }
+
+    let imageryProvider = null;
+
+    try {
+      if (style === "ion") {
+        imageryProvider = await Cesium.createWorldImageryAsync();
+        viewer.scene.globe.show = true;
+      } else if (style === "osm") {
+        imageryProvider = new Cesium.OpenStreetMapImageryProvider({
+          url: "https://tile.openstreetmap.org/",
+        });
+        viewer.scene.globe.show = true;
+      } else if (style === "arcgis") {
+        imageryProvider = await Cesium.ArcGisMapServerImageryProvider.fromUrl(
+          "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer"
+        );
+        viewer.scene.globe.show = true;
+      } else if (style === "none") {
+        viewer.imageryLayers.removeAll();
+        viewer.scene.globe.show = false;
+        return;
+      }
+
+      if (imageryProvider) {
+        viewer.imageryLayers.removeAll();
+        viewer.imageryLayers.addImageryProvider(imageryProvider);
+      }
+    } catch (error) {
+      console.error(error);
+      showError("Failed to switch map style. Please try another basemap option.");
+    }
+  }
+
+  function applyHeightOffset(offsetMeters) {
+    if (!tileset || !baseTilesetMatrix || !baseTilesetCenter) {
+      return;
+    }
+
+    const surface = Cesium.Cartesian3.fromRadians(
+      baseTilesetCenter.longitude,
+      baseTilesetCenter.latitude,
+      baseTilesetCenter.height
+    );
+    const offsetPosition = Cesium.Cartesian3.fromRadians(
+      baseTilesetCenter.longitude,
+      baseTilesetCenter.latitude,
+      baseTilesetCenter.height + offsetMeters
+    );
+    const translation = Cesium.Cartesian3.subtract(
+      offsetPosition,
+      surface,
+      new Cesium.Cartesian3()
+    );
+
+    const translationMatrix = Cesium.Matrix4.fromTranslation(translation);
+    tileset.modelMatrix = Cesium.Matrix4.multiply(
+      translationMatrix,
+      baseTilesetMatrix,
+      new Cesium.Matrix4()
+    );
+  }
+
+  async function computeAutoClampOffsetMeters() {
+    if (!tileset || !baseTilesetCenter) {
+      return 0;
+    }
+
+    // Align model center height to sampled terrain as a stable default clamp heuristic.
+    let terrainHeight = 0;
+
+    try {
+      const cartographic = new Cesium.Cartographic(baseTilesetCenter.longitude, baseTilesetCenter.latitude);
+      const sampled = await Cesium.sampleTerrainMostDetailed(viewer.terrainProvider, [cartographic]);
+      if (sampled && Number.isFinite(sampled[0].height)) {
+        terrainHeight = sampled[0].height;
+      }
+    } catch (error) {
+      console.warn("Terrain sampling failed for auto clamp, using ellipsoid height.", error);
+    }
+
+    return baseTilesetCenter.height - terrainHeight;
   }
 
   async function loadTileset() {
@@ -98,6 +205,8 @@
     try {
       tileset = await Cesium.Cesium3DTileset.fromUrl("./tiles/tileset.json");
       viewer.scene.primitives.add(tileset);
+      baseTilesetMatrix = Cesium.Matrix4.clone(tileset.modelMatrix, new Cesium.Matrix4());
+      baseTilesetCenter = Cesium.Cartographic.fromCartesian(tileset.boundingSphere.center);
       applyTilesetLoadMode(lodSlider.value);
       await viewer.flyTo(tileset);
       updateTilesetInfo(tileset);
@@ -112,7 +221,7 @@
   }
 
   function setupToolbar() {
-    resetCameraButton.addEventListener("click", async () => {
+    homeButton.addEventListener("click", async () => {
       if (!tileset) {
         return;
       }
@@ -134,19 +243,34 @@
       wireframeButton.textContent = isWireframeEnabled ? "Wireframe: On" : "Wireframe: Off";
     });
 
-    inspectButton.addEventListener("click", () => {
-      const inspectorElement = document.querySelector(".cesium-cesiumInspector");
-      if (!inspectorElement) {
+    lodSlider.addEventListener("input", () => {
+      applyTilesetLoadMode(lodSlider.value);
+    });
+
+    mapStyleSelect.addEventListener("change", () => {
+      setBasemap(mapStyleSelect.value);
+    });
+
+    applyHeightButton.addEventListener("click", () => {
+      const offsetValue = Number(heightOffsetInput.value);
+      if (!Number.isFinite(offsetValue)) {
+        showError("Height offset must be a valid number.");
         return;
       }
 
-      isInspectEnabled = !isInspectEnabled;
-      inspectorElement.style.display = isInspectEnabled ? "block" : "none";
-      inspectButton.textContent = isInspectEnabled ? "Inspect: On" : "Inspect: Off";
+      hideError();
+      applyHeightOffset(offsetValue);
     });
 
-    lodSlider.addEventListener("input", () => {
-      applyTilesetLoadMode(lodSlider.value);
+    autoClampButton.addEventListener("click", async () => {
+      if (!tileset) {
+        return;
+      }
+
+      const autoOffset = Math.round(await computeAutoClampOffsetMeters());
+      heightOffsetInput.value = String(autoOffset);
+      hideError();
+      applyHeightOffset(autoOffset);
     });
 
     lodValue.textContent = formatLodLabel(Number(lodSlider.value), false);
@@ -154,7 +278,7 @@
 
   function initializeViewer() {
     if (!token || token === "YOUR_TOKEN_HERE") {
-      showError("Missing Cesium Ion token. Update .env and re-run run.bat.");
+      showError("Missing Cesium Ion token. Update .env, then run run.bat so config.js is regenerated.");
       return;
     }
 
@@ -172,13 +296,18 @@
     });
 
     viewer.scene.backgroundColor = Cesium.Color.BLACK;
-    viewer.scene.globe.show = false;
-    viewer.extend(Cesium.viewerCesium3DTilesInspectorMixin);
+    viewer.scene.globe.show = true;
+    // Prevent visual "sliding" over terrain when orbiting the camera.
+    viewer.scene.globe.depthTestAgainstTerrain = true;
+    setBasemap(mapStyleSelect.value);
 
-    const inspectorElement = document.querySelector(".cesium-cesiumInspector");
-    if (inspectorElement) {
-      inspectorElement.style.display = "none";
-    }
+    Cesium.createWorldTerrainAsync()
+      .then((terrainProvider) => {
+        viewer.terrainProvider = terrainProvider;
+      })
+      .catch((error) => {
+        console.warn("Failed to load world terrain provider.", error);
+      });
 
     setupToolbar();
     loadTileset();

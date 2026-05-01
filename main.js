@@ -7,6 +7,8 @@
   const resetCameraButton = document.getElementById("reset-camera-btn");
   const wireframeButton = document.getElementById("toggle-wireframe-btn");
   const inspectButton = document.getElementById("toggle-inspect-btn");
+  const lodSlider = document.getElementById("lod-slider");
+  const lodValue = document.getElementById("lod-value");
 
   const infoGeometricError = document.getElementById("info-geometric-error");
   const infoAssetVersion = document.getElementById("info-asset-version");
@@ -19,6 +21,7 @@
   let tileset = null;
   let isWireframeEnabled = false;
   let isInspectEnabled = false;
+  const LOD_SLIDER_MAX = 100;
 
   function setLoadingVisible(isVisible) {
     loadingOverlay.classList.toggle("hidden", !isVisible);
@@ -40,6 +43,54 @@
     infoTileCount.textContent = String(loadedTileset.statistics?.numberOfTilesTotal ?? "N/A");
   }
 
+  function formatLodLabel(value, isFullLoad) {
+    if (isFullLoad) {
+      return "MAX (Full Load)";
+    }
+
+    if (value <= 33) {
+      return `${value} (Performance)`;
+    }
+
+    if (value <= 66) {
+      return `${value} (Balanced)`;
+    }
+
+    return `${value} (High Detail)`;
+  }
+
+  function applyTilesetLoadMode(sliderValue) {
+    if (!tileset) {
+      return;
+    }
+
+    const value = Number(sliderValue);
+    const isFullLoadMode = value >= LOD_SLIDER_MAX;
+    lodValue.textContent = formatLodLabel(value, isFullLoadMode);
+
+    if (isFullLoadMode) {
+      // Full-load mode: disable LOD skipping and push to highest detail.
+      tileset.skipLevelOfDetail = false;
+      tileset.maximumScreenSpaceError = 1;
+      tileset.dynamicScreenSpaceError = false;
+      tileset.preferLeaves = true;
+      tileset.foveatedScreenSpaceError = false;
+      return;
+    }
+
+    // Normal mode: keep distance-based LOD behavior and tune quality.
+    const normalized = (value - 1) / (LOD_SLIDER_MAX - 1);
+    const maxSse = 96;
+    const minSse = 2;
+    const mappedSse = Math.round(maxSse - normalized * (maxSse - minSse));
+
+    tileset.skipLevelOfDetail = true;
+    tileset.dynamicScreenSpaceError = true;
+    tileset.preferLeaves = false;
+    tileset.foveatedScreenSpaceError = true;
+    tileset.maximumScreenSpaceError = mappedSse;
+  }
+
   async function loadTileset() {
     setLoadingVisible(true);
     hideError();
@@ -47,6 +98,7 @@
     try {
       tileset = await Cesium.Cesium3DTileset.fromUrl("./tiles/tileset.json");
       viewer.scene.primitives.add(tileset);
+      applyTilesetLoadMode(lodSlider.value);
       await viewer.flyTo(tileset);
       updateTilesetInfo(tileset);
     } catch (error) {
@@ -92,6 +144,12 @@
       inspectorElement.style.display = isInspectEnabled ? "block" : "none";
       inspectButton.textContent = isInspectEnabled ? "Inspect: On" : "Inspect: Off";
     });
+
+    lodSlider.addEventListener("input", () => {
+      applyTilesetLoadMode(lodSlider.value);
+    });
+
+    lodValue.textContent = formatLodLabel(Number(lodSlider.value), false);
   }
 
   function initializeViewer() {

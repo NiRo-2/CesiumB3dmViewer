@@ -60,3 +60,16 @@ Example:
 - **Reset Camera:** fly back to the loaded tileset.
 - **Toggle Wireframe:** turn tile wireframe debug on/off.
 - **Toggle Inspect:** show/hide Cesium 3D Tiles Inspector.
+- **Load Distance / Detail slider:** controls 3D tile refinement aggressiveness in real time.
+  - Lower values favor performance.
+  - Mid values are balanced.
+  - `MAX` enables **Full Load** mode, which disables LOD skipping and tries to keep the entire model in highest detail.
+
+## Full Load mode note
+
+`MAX (Full Load)` can be very heavy for large datasets and may use significantly more:
+- memory (RAM/VRAM)
+- network bandwidth
+- CPU/GPU time
+
+Use it when you explicitly want to minimize LOD behavior and keep the full model loaded.

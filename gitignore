@@ -1,0 +1,116 @@
+# =============================================================================
+#  B3DM Viewer — .gitignore
+# =============================================================================
+
+
+# -----------------------------------------------------------------------------
+#  Environment & secrets
+# -----------------------------------------------------------------------------
+.env
+.env.local
+.env.*.local
+
+
+# -----------------------------------------------------------------------------
+#  Tile data  (copy your files into tiles/ but never commit them)
+# -----------------------------------------------------------------------------
+tiles/*.b3dm
+tiles/*.glb
+tiles/*.gltf
+tiles/*.pnts
+tiles/*.i3dm
+tiles/*.cmpt
+tiles/tileset.json
+tiles/**/*.json
+tiles/**/*.b3dm
+tiles/**/*.glb
+
+
+# -----------------------------------------------------------------------------
+#  Node / package managers
+# -----------------------------------------------------------------------------
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-store/
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+
+# -----------------------------------------------------------------------------
+#  Build output
+# -----------------------------------------------------------------------------
+dist/
+build/
+out/
+.cache/
+.parcel-cache/
+.vite/
+
+
+# -----------------------------------------------------------------------------
+#  OS junk
+# -----------------------------------------------------------------------------
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# Linux
+*~
+.fuse_hidden*
+.directory
+.Trash-*
+
+
+# -----------------------------------------------------------------------------
+#  Editors & IDEs
+# -----------------------------------------------------------------------------
+
+# VS Code / Cursor
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# JetBrains
+.idea/
+*.iml
+*.iws
+
+# Vim / Neovim
+*.swp
+*.swo
+Session.vim
+
+# Sublime Text
+*.sublime-workspace
+
+# Emacs
+\#*\#
+.#*
+
+
+# -----------------------------------------------------------------------------
+#  Logs & temp files
+# -----------------------------------------------------------------------------
+logs/
+*.log
+*.tmp
+*.temp
+*.bak
+*.orig

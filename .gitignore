@@ -1,0 +1,4 @@
+.env
+tiles/*.b3dm
+tiles/tileset.json
+tiles/*.glb

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cesium B3DM Viewer</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/cesium@1.125/Build/Cesium/Widgets/widgets.css"
+    />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="toolbar">
+      <button id="reset-camera-btn" type="button">Reset Camera</button>
+      <button id="toggle-wireframe-btn" type="button">Toggle Wireframe</button>
+      <button id="toggle-inspect-btn" type="button">Toggle Inspect</button>
+    </header>
+
+    <main id="viewer-container"></main>
+
+    <div id="loading-overlay" class="loading-overlay hidden" aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <p>Loading 3D tileset...</p>
+    </div>
+
+    <aside class="info-panel">
+      <h2>Tileset Info</h2>
+      <dl id="tileset-info-list">
+        <div>
+          <dt>Geometric Error</dt>
+          <dd id="info-geometric-error">-</dd>
+        </div>
+        <div>
+          <dt>Asset Version</dt>
+          <dd id="info-asset-version">-</dd>
+        </div>
+        <div>
+          <dt>Tile Count</dt>
+          <dd id="info-tile-count">-</dd>
+        </div>
+      </dl>
+    </aside>
+
+    <section id="error-message" class="error-message hidden" role="alert"></section>
+
+    <script src="https://cdn.jsdelivr.net/npm/cesium@1.125/Build/Cesium/Cesium.js"></script>
+    <script src="./config.js"></script>
+    <script src="./main.js"></script>
+  </body>
+</html>

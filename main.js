@@ -24,6 +24,28 @@
   let tileset = null;
   let isWireframeEnabled = false;
   const LOD_SLIDER_MAX = 100;
+
+  /**
+   * Max-slider mode: high detail without OOM.
+   * SSE 0 loads finest tiles for the whole view and blows GPU/RAM; ~2–4 stays sharp for typical zoom.
+   * Tight cache + no hidden preload + no sibling prefetch lowers peak memory.
+   */
+  const FULL_QUALITY_TILESET_OPTIONS = {
+    maximumScreenSpaceError: 2,
+    skipLevelOfDetail: false,
+    immediatelyLoadDesiredLevelOfDetail: true,
+    dynamicScreenSpaceError: false,
+    preferLeaves: false,
+    foveatedScreenSpaceError: false,
+    cullRequestsWhileMoving: false,
+    progressiveResolutionHeightFraction: 0,
+    preloadWhenHidden: false,
+    preloadFlightDestinations: true,
+    loadSiblings: false,
+    cullWithChildrenBounds: false,
+    maximumMemoryUsage: 512,
+  };
+
   let baseTilesetMatrix = null;
   let baseTilesetCenter = null;
 
@@ -73,20 +95,7 @@
     lodValue.textContent = formatLodLabel(value, isFullLoadMode);
 
     if (isFullLoadMode) {
-      // Full-load mode: disable LOD skipping and push to highest detail.
-      tileset.skipLevelOfDetail = false;
-      tileset.immediatelyLoadDesiredLevelOfDetail = true;
-      tileset.maximumScreenSpaceError = 0.5;
-      tileset.dynamicScreenSpaceError = false;
-      tileset.preferLeaves = true;
-      tileset.foveatedScreenSpaceError = false;
-      tileset.cullRequestsWhileMoving = false;
-      tileset.progressiveResolutionHeightFraction = 0.0;
-      tileset.preloadWhenHidden = true;
-      tileset.preloadFlightDestinations = true;
-      tileset.loadSiblings = true;
-      tileset.cullWithChildrenBounds = false;
-      tileset.maximumMemoryUsage = 4096;
+      Object.assign(tileset, FULL_QUALITY_TILESET_OPTIONS);
       return;
     }
 
@@ -203,7 +212,7 @@
     hideError();
 
     try {
-      tileset = await Cesium.Cesium3DTileset.fromUrl("./tiles/tileset.json");
+      tileset = await Cesium.Cesium3DTileset.fromUrl("./tiles/tileset.json", FULL_QUALITY_TILESET_OPTIONS);
       viewer.scene.primitives.add(tileset);
       baseTilesetMatrix = Cesium.Matrix4.clone(tileset.modelMatrix, new Cesium.Matrix4());
       baseTilesetCenter = Cesium.Cartographic.fromCartesian(tileset.boundingSphere.center);
@@ -273,7 +282,8 @@
       applyHeightOffset(autoOffset);
     });
 
-    lodValue.textContent = formatLodLabel(Number(lodSlider.value), false);
+    const initialLod = Number(lodSlider.value);
+    lodValue.textContent = formatLodLabel(initialLod, initialLod >= LOD_SLIDER_MAX);
   }
 
   function initializeViewer() {
